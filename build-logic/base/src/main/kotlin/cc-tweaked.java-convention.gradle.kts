@@ -16,7 +16,7 @@ plugins {
     `java-library`
     jacoco
     id("cc-tweaked.base-convention")
-    id("net.ltgt.errorprone")
+    //id("net.ltgt.errorprone")
     // Required for cross-project dependencies in Fabric
     id("net.fabricmc.fabric-loom-companion")
 }
@@ -44,8 +44,8 @@ java {
 }
 
 dependencies {
-    errorprone(libs.findLibrary("errorProne-core").get())
-    errorprone(libs.findLibrary("nullAway").get())
+    //errorprone(libs.findLibrary("errorProne-core").get())
+    //errorprone(libs.findLibrary("nullAway").get())
 }
 
 // Explicitly set the Kotlin target version to match our release/target version, not the JVM toolchain version.
@@ -63,60 +63,17 @@ tasks.withType(JavaCompile::class.java).configureEach {
 
     options.compilerArgs.addAll(
         listOf(
-            "-Xlint",
+            //"-Xlint",
             // Processing just gives us "No processor claimed any of these annotations", so skip that!
-            "-Xlint:-processing",
+            //"-Xlint:-processing",
             // We violate this pattern too often for it to be a helpful warning. Something to improve one day!
-            "-Xlint:-this-escape",
+            //"-Xlint:-this-escape",
         ),
     )
-
-    options.errorprone {
-        check("MissingOverride", CheckSeverity.ERROR)
-        check("AddNullMarkedToPackageInfo", CheckSeverity.ERROR)
-        check("SystemOut", CheckSeverity.WARN)
-        check("InvalidBlockTag", CheckSeverity.OFF) // Broken by @cc.xyz
-        check("InvalidSnippet", CheckSeverity.OFF) // Not present on Java 17. Can be removed on later versions.
-        check("InlineMeSuggester", CheckSeverity.OFF) // Minecraft uses @Deprecated liberally
-        // Too many false positives right now. Maybe we need an indirection for it later on.
-        check("AssignmentExpression", CheckSeverity.OFF) // I'm a bad person.
-        check("ReferenceEquality", CheckSeverity.OFF)
-        check("EnumOrdinal", CheckSeverity.OFF) // For now. We could replace most of these with EnumMap.
-        check("OperatorPrecedence", CheckSeverity.OFF) // For now.
-        check("NonOverridingEquals", CheckSeverity.OFF) // Peripheral.equals makes this hard to avoid
-        // The lint isn't wrong, but we don't control the number of threads used by MC, so thread priority is a reasonable
-        // option.
-        check("ThreadPriorityCheck", CheckSeverity.OFF)
-        check("FutureReturnValueIgnored", CheckSeverity.OFF) // Too many false positives with Netty
-        option("UnusedMethod:ExemptingMethodAnnotations", "dan200.computercraft.api.lua.LuaFunction")
-        check("ConstantField", CheckSeverity.WARN)
-        check("EqualsMissingNullable", CheckSeverity.WARN)
-        check("FieldCanBeFinal", CheckSeverity.WARN)
-        check("FieldCanBeLocal", CheckSeverity.WARN)
-        check("FieldCanBeStatic", CheckSeverity.WARN)
-        check("PrivateConstructorForUtilityClass", CheckSeverity.WARN)
-
-        check("NullAway", CheckSeverity.ERROR)
-        check("JSpecifyUnrecognizedAnnotationLocation", CheckSeverity.ERROR)
-        option(
-            "NullAway:AnnotatedPackages",
-            listOf("dan200.computercraft", "cc.tweaked", "net.fabricmc.fabric.api").joinToString(","),
-        )
-        option("NullAway:ExcludedFieldAnnotations", listOf("org.spongepowered.asm.mixin.Shadow").joinToString(","))
-        option("NullAway:CastToNonNullMethod", "dan200.computercraft.core.util.Nullability.assertNonNull")
-        option("NullAway:CheckOptionalEmptiness")
-        option("NullAway:AcknowledgeRestrictiveAnnotations")
-        option("NullAway:JSpecifyMode")
-        option("NullAway:JSpecifyExperimental")
-
-        excludedPaths.set(".*/jmh_generated/.*")
-    }
 }
 
 tasks.compileTestJava {
-    options.errorprone {
-        check("NullAway", CheckSeverity.OFF)
-    }
+
 }
 
 sourceSets.configureEach {

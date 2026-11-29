@@ -41,15 +41,23 @@ include(":core")
 
 include(":common-api")
 include(":common")
-include(":fabric-api")
-include(":fabric")
-include(":forge-api")
-include(":forge")
+// include(":fabric-api")
+// include(":fabric")
+// include(":forge-api")
+// include(":forge")
 
-include(":lints")
+// include(":lints")
 include(":standalone")
 include(":web")
 
+include(":sunlite")
+
+val sunlitePath: Provider<String> = providers.gradleProperty("sunlitePath")
+
 for (project in rootProject.children) {
+    if (project.name.contains("sunlite")) {
+        project.projectDir = file(sunlitePath.get())
+        continue
+    }
     project.projectDir = file("projects/${project.name}")
 }

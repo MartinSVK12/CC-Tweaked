@@ -36,3 +36,4 @@
 /.vscode
 *.launch
 /node_modules
+/out

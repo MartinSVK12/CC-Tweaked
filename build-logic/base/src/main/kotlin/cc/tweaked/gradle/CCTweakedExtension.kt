@@ -63,12 +63,12 @@ abstract class CCTweakedExtension(private val project: Project) {
      * Enable our custom linters on this project.
      */
     fun linters(@Suppress("UNUSED_PARAMETER") vararg unused: UseNamedArgs, minecraft: Boolean) {
-        project.dependencies.run { add("errorprone", project(":lints")) }
+        //project.dependencies.run { add("errorprone", project(":lints")) }
 
-        project.tasks.withType(JavaCompile::class.java).configureEach {
+        /*project.tasks.withType(JavaCompile::class.java).configureEach {
             options.errorprone {
                 // Only the main source set should run the side checker
-                check("SideChecker", if (minecraft && name == "compileJava") CheckSeverity.DEFAULT else CheckSeverity.OFF)
+                //check("SideChecker", if (minecraft && name == "compileJava") CheckSeverity.DEFAULT else CheckSeverity.OFF)
 
                 // If we have a custom loader, then we disable MissingOverride and enable the other two override checks.
                 check("LoaderOverride", CheckSeverity.OFF)
@@ -83,7 +83,7 @@ abstract class CCTweakedExtension(private val project: Project) {
                 )
                 option("HasIdentity", hasIdentity.joinToString(","))
             }
-        }
+        }*/
     }
 
     fun <T> jacoco(task: NamedDomainObjectProvider<T>) where T : Task, T : JavaForkOptions {

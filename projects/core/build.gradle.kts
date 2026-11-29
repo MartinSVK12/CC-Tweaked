@@ -16,6 +16,7 @@ plugins {
 
 dependencies {
     api(project(":core-api"))
+    implementation(kotlin("stdlib"))
     implementation(libs.cobalt)
     implementation(libs.fastutil)
     implementation(libs.guava)
@@ -24,6 +25,7 @@ dependencies {
     implementation(libs.netty.socks)
     implementation(libs.netty.proxy)
     implementation(libs.slf4j)
+    implementation(project(":sunlite"))
 
     testFixturesImplementation(libs.slf4j)
     testFixturesApi(platform(libs.kotlin.platform))

@@ -20,6 +20,7 @@ import dan200.computercraft.core.lua.MachineException;
 import dan200.computercraft.core.methods.LuaMethod;
 import dan200.computercraft.core.methods.MethodSupplier;
 import dan200.computercraft.core.metrics.MetricsObserver;
+import dan200.computercraft.core.sunlite.SunliteAPI;
 import dan200.computercraft.core.util.Colour;
 import dan200.computercraft.core.util.Nullability;
 import dan200.computercraft.core.util.ThreadUtils;
@@ -186,6 +187,7 @@ final class ComputerExecutor implements ComputerScheduler.Worker {
         addApi(new FSAPI(environment));
         addApi(new PeripheralAPI(environment, context.peripheralMethods()));
         addApi(new OSAPI(environment));
+        addApi(new SunliteAPI(environment));
 
         var http = context.http().create(environment);
         if (http != null) addApi(new HTTPAPI(environment, http));

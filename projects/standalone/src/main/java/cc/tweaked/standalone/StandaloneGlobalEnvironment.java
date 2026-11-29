@@ -39,12 +39,12 @@ public class StandaloneGlobalEnvironment implements GlobalEnvironment {
 
     @Override
     public Mount getRomMount() {
-        return new FileMount(resourceRoot.resolve("data/computercraft/lua/rom"));
+        return new FileMount(resourceRoot.resolve("data/computercraft/sunlite/rom"));
     }
 
     @Override
     public @Nullable InputStream getLuaBios() {
-        var path = resourceRoot.resolve("data/computercraft/lua/bios.lua");
+        var path = resourceRoot.resolve("data/computercraft/sunlite/bios.sl");
         try {
             return Files.newInputStream(path);
         } catch (IOException e) {

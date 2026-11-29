@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 plugins {
+    kotlin("jvm")
     id("cc-tweaked.java-convention")
     application
 }
@@ -41,6 +42,9 @@ dependencies {
     runtimeOnly(variantOf(libs.lwjgl.core) { classifier(lwjglNatives) })
     runtimeOnly(variantOf(libs.lwjgl.glfw) { classifier(lwjglNatives) })
     runtimeOnly(variantOf(libs.lwjgl.opengl) { classifier(lwjglNatives) })
+
+    implementation(project(":sunlite"))
+    implementation(kotlin("stdlib"))
 }
 
 application {

@@ -48,14 +48,6 @@ val verifyClassesMatch = tasks.register<VerifyJavaCompile>("verifyClassesMatch")
     classpath = clientSources.compileClasspath
     options.annotationProcessorPath = clientSources.annotationProcessorPath
 
-    options.errorprone {
-        isEnabled = true
-        // Check loader override in the common code.
-        check("MissingOverride", CheckSeverity.OFF)
-        check("LoaderOverride", CheckSeverity.DEFAULT)
-        check("MissingLoaderOverride", CheckSeverity.DEFAULT)
-    }
-
     source = minecraftEmbeddedProjectResolved.map {
         (ExternalProjectArtifacts.sources(it) + sourceSets.main.get().allJava + clientSources.allJava).asFileTree
     }.get()

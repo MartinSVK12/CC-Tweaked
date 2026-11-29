@@ -25,8 +25,8 @@ dependencies {
     api(project(":core-api"))
 
     "snippetSourcesDependencies"(project(":common"))
-    "snippetSourcesDependencies"(project(":fabric"))
-    "snippetSourcesDependencies"(project(":forge"))
+    // "snippetSourcesDependencies"(project(":fabric"))
+    // "snippetSourcesDependencies"(project(":forge"))
 }
 
 val javadocOverview = tasks.register<Copy>("javadocOverview") {
@@ -66,13 +66,13 @@ tasks.javadoc {
         )
 
         addBooleanOption("-allow-script-in-comments", true)
-        bottom(
+        /*bottom(
             """
             <script src="https://cdn.jsdelivr.net/npm/prismjs@v1.29.0/components/prism-core.min.js"></script>
             <script src="https://cdn.jsdelivr.net/npm/prismjs@v1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
             <link href=" https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css " rel="stylesheet">
             """.trimIndent(),
-        )
+        )*/
 
         val snippetSources = snippetSources.get().files.toList()
         inputs.files(snippetSources)
