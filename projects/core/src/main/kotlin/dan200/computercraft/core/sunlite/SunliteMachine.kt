@@ -37,31 +37,31 @@ class SunliteMachine : ILuaMachine {
         timeout = environment.timeout
         val fs = findApi<FSAPI>()!!
         val sl = findApi<SunliteAPI>()!!
-        compile(fs, sl, bios)
-        this.sunlite = createVM(fs, sl, bios)
+        this.sunlite = createVM(compileBios(fs, sl, bios), fs, sl, bios)
     }
 
-    private fun compile(fs: FSAPI, sl: SunliteAPI, bios: InputStream) {
+    private fun compileBios(fs: FSAPI, sl: SunliteAPI, bios: InputStream): Sunlite {
         val sunlite = Sunlite(arrayOf()).apply { setVMFunctions(this, fs, sl) }
         sunlite.natives = SunliteNatives
         sunlite.reset()
         sunlite.compileOnly = true
         sunlite.compileDeps = true
-        sunlite.logToStdout = true
-        //Sunlite.debug = true
+        //sunlite.logToStdout = true
+        //sunlite.debug = true
         //Sunlite.showDisassembly = true
         //Sunlite.showOtherDisassembly = true
         sunlite.path.add("/rom")
         sunlite.runString(bios.use { s -> s.bufferedReader().readText()}, "bios.sl")
+        return sunlite
     }
 
-    private fun createVM(fs: FSAPI, sl: SunliteAPI, bios: InputStream): Sunlite {
-        val sunlite = Sunlite(arrayOf()).apply { setVMFunctions(this, fs, sl) }
-        sunlite.natives = SunliteNatives
-        sunlite.reset()
+    private fun createVM(compile: Sunlite, fs: FSAPI, sl: SunliteAPI, bios: InputStream): Sunlite {
+        val sunlite = Sunlite(compile)
         sunlite.dontRun = true
         sunlite.logToStdout = true
         sunlite.debug = true
+        sunlite.startDebugger = true
+        sunlite.breakpointStrategy = 1
         //sunlite.bytecodeDebug = true
         //sunlite.stacktrace = true
         sunlite.path.add("/out/rom")
@@ -75,11 +75,12 @@ class SunliteMachine : ILuaMachine {
         sunlite.readStreamFunction = Function { path ->
             val arr = fs.open(path, "r")
             if(arr[0] == null){
-                LOG.error("Failed to open file {}!", path)
+                LOG.error("Failed to open file {} for reading! Reason: {}", path, arr[1])
                 return@Function null
             }
             val h = arr[0] as ReadHandle
             val bytes = h.readAll()
+            h.close()
             if(bytes == null){
                 LOG.error("Failed to read file {}!", path)
                 return@Function null
@@ -89,7 +90,7 @@ class SunliteMachine : ILuaMachine {
         sunlite.writeStreamFunction = Function { path ->
             val arr = fs.open(path, "wb")
             if(arr[0] == null){
-                LOG.error("Failed to open file {}!", path)
+                LOG.error("Failed to open file for writing {}!", path)
                 return@Function null
             }
             val h = arr[0] as WriteHandle
@@ -135,6 +136,22 @@ class SunliteMachine : ILuaMachine {
         }
 
         val vm = sunlite?.vm
+
+        if(vm?.state == VM.ThreadState.BREAKPOINT){
+            try {
+                vm.run()
+                if(vm.state == VM.ThreadState.SUSPENDED){
+                    eventFilter = if(vm.yieldValue is SLNil) null else vm.yieldValue?.value?.toString()
+                }
+            } catch (e: Exception) {
+                close()
+                LOG.error("Error running Sunlite VM", e)
+                vm.printStacktrace(e.message.toString())
+                return MachineResult.error(e)
+            }
+            return MachineResult.OK
+        }
+
         if(eventName == null && vm?.state == VM.ThreadState.INITIALIZED){
             try {
                 vm.run()

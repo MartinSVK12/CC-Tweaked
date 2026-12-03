@@ -1,6 +1,7 @@
 import OS from rom::os;
 import Term from rom::term;
 import Shell from rom::shell;
+import (InputStream, OutputStream, File, FileInputStream, FileOutputStream) from std::io;
 
 func sleep(time: Double) {
     val t: Int = OS.startTimer(time);

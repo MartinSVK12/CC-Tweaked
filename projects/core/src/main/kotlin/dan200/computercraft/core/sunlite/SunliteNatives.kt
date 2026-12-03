@@ -1,14 +1,31 @@
 package dan200.computercraft.core.sunlite
 
 import dan200.computercraft.api.lua.Coerced
+import dan200.computercraft.api.lua.LuaException
+import dan200.computercraft.api.lua.ObjectArguments
+import dan200.computercraft.core.apis.FSAPI
 import dan200.computercraft.core.apis.OSAPI
 import dan200.computercraft.core.apis.TermAPI
+import dan200.computercraft.core.apis.handles.ReadHandle
+import dan200.computercraft.core.apis.handles.WriteHandle
 import sunsetsatellite.sunlite.lang.Type
+import sunsetsatellite.sunlite.lang.Type.Companion.BOOLEAN
+import sunsetsatellite.sunlite.lang.Type.Companion.BYTE
+import sunsetsatellite.sunlite.lang.Type.Companion.NIL
+import sunsetsatellite.sunlite.lang.Type.Companion.NULLABLE_ANY
+import sunsetsatellite.sunlite.lang.Type.Companion.STRING
 import sunsetsatellite.sunlite.vm.AnySLValue
 import sunsetsatellite.sunlite.vm.DefaultNatives
+import sunsetsatellite.sunlite.vm.DefaultNatives.makeNative
+import sunsetsatellite.sunlite.vm.DefaultNatives.protectedFrom
+import sunsetsatellite.sunlite.vm.DefaultNatives.stdlib
 import sunsetsatellite.sunlite.vm.Natives
 import sunsetsatellite.sunlite.vm.NativesContainer
+import sunsetsatellite.sunlite.vm.SLArrayObj
 import sunsetsatellite.sunlite.vm.SLBool
+import sunsetsatellite.sunlite.vm.SLByte
+import sunsetsatellite.sunlite.vm.SLClassInstance
+import sunsetsatellite.sunlite.vm.SLField
 import sunsetsatellite.sunlite.vm.SLForeignObject
 import sunsetsatellite.sunlite.vm.SLInt
 import sunsetsatellite.sunlite.vm.SLNativeFunction
@@ -19,6 +36,15 @@ import sunsetsatellite.sunlite.vm.SLTuple
 import sunsetsatellite.sunlite.vm.SLTupleObj
 import sunsetsatellite.sunlite.vm.SLType
 import sunsetsatellite.sunlite.vm.VM
+import sunsetsatellite.sunlite.vm.VMExceptions
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.IOException
+import java.util.Optional
+import kotlin.collections.set
+import kotlin.io.path.Path
 
 object SunliteNatives : Natives {
     override fun registerNatives(consumer: NativesContainer) {
@@ -30,6 +56,7 @@ object SunliteNatives : Natives {
         DefaultNatives.registerSDK(consumer)
         registerOS(consumer)
         registerTerm(consumer)
+        registerIO(consumer)
 
         consumer.defineNative(object : SLNativeFunction("info", Type.NIL, arrayOf(Type.NULLABLE_ANY)) {
             override fun call(vm: VM, args: Array<AnySLValue>, typeArgs: Array<SLType>, receiver: AnySLValue?): AnySLValue {
@@ -40,7 +67,7 @@ object SunliteNatives : Natives {
         })
     }
 
-    private fun registerTerm(consumer: NativesContainer) {
+    fun registerTerm(consumer: NativesContainer) {
         consumer.defineNative(object : SLNativeFunction("rom::term::Term#write", Type.NIL, arrayOf(Type.NULLABLE_ANY)) {
             override fun call(vm: VM, args: Array<AnySLValue>, typeArgs: Array<SLType>, receiver: AnySLValue?): AnySLValue {
                 val value = args[0]
@@ -146,6 +173,203 @@ object SunliteNatives : Natives {
                 return SLNil
             }
         })
+    }
+
+    fun registerIO(natives: NativesContainer) {
+        natives.makeNative(
+            stdlib("io::File#create"),
+            BOOLEAN
+        )
+        {
+                vm, args, typeArgs, receiver ->
+            val fs = findApi<FSAPI>(vm)!!
+            val path = SLClassInstance.getFieldValue<String>(receiver, "path")
+            protectedFrom<LuaException>(vm, VMExceptions.IO_ERROR) {
+                if(fs.exists(path)) return@makeNative SLBool.FALSE
+                val open = fs.open(path, "w")
+                if(open[0] == null){
+                    vm.runtimeError(VMExceptions.IO_ERROR,open[1].toString())
+                    return@makeNative SLBool.FALSE
+                } else {
+                    (open[0] as WriteHandle).close()
+                }
+                return@makeNative SLBool.TRUE
+            }
+            return@makeNative SLBool.FALSE
+        }
+
+        natives.makeNative(
+            stdlib("io::File#createDir"),
+            BOOLEAN, arrayOf(BOOLEAN))
+        {
+                vm, args, typeArgs, receiver ->
+            val fs = findApi<FSAPI>(vm)!!
+            val path = SLClassInstance.getFieldValue<String>(receiver, "path")
+            protectedFrom<LuaException>(vm, VMExceptions.IO_ERROR) {
+                fs.makeDir(path)
+                return@makeNative SLBool.TRUE
+            }
+            return@makeNative SLBool.FALSE
+        }
+
+        natives.makeNative(
+            stdlib("io::File#parent"),
+            Type.nullable(STRING)
+        )
+        {
+                vm, args, typeArgs, receiver ->
+            val path = SLClassInstance.getFieldValue<String>(receiver, "path")
+
+            return@makeNative SLString(File(path).parent ?: return@makeNative SLNil)
+        }
+
+        natives.makeNative(
+            stdlib("io::File#exists"),
+            BOOLEAN
+        )
+        {
+                vm, args, typeArgs, receiver ->
+            val fs = findApi<FSAPI>(vm)!!
+            val path = SLClassInstance.getFieldValue<String>(receiver, "path")
+
+            return@makeNative SLBool.of(fs.exists(path))
+        }
+
+        natives.makeNative(
+            stdlib("io::File#isDir"),
+            BOOLEAN
+        )
+        {
+                vm, args, typeArgs, receiver ->
+            val fs = findApi<FSAPI>(vm)!!
+            val path = SLClassInstance.getFieldValue<String>(receiver, "path")
+
+            return@makeNative SLBool.of(fs.isDir(path))
+        }
+
+        natives.makeNative(
+            stdlib("io::File#isFile"),
+            BOOLEAN
+        )
+        {
+                vm, args, typeArgs, receiver ->
+            val fs = findApi<FSAPI>(vm)!!
+            val path = SLClassInstance.getFieldValue<String>(receiver, "path")
+
+            return@makeNative SLBool.of(!fs.isDir(path))
+        }
+
+        natives.makeNative(
+            stdlib("io::File#list"),
+            Type.ofArray(STRING))
+        {
+                vm, args, typeArgs, receiver ->
+            val fs = findApi<FSAPI>(vm)!!
+            val path = SLClassInstance.getFieldValue<String>(receiver, "path")
+            protectedFrom<LuaException>(vm, VMExceptions.IO_ERROR){
+                val paths = fs.list(path).toTypedArray()
+                return@makeNative SLArrayObj.of(vm, STRING, *paths)
+            }
+            return@makeNative SLNil
+        }
+
+        natives.makeNative(
+            stdlib("io::FileInputStream#open"),
+            NIL, arrayOf(Type.ofObject(stdlib("io::File"))))
+        {
+                vm, args, typeArgs, receiver ->
+            val fs = findApi<FSAPI>(vm)!!
+            val stream = receiver!!.value as SLClassInstance
+            val path = SLClassInstance.getFieldValue<String>(args[0], "path")
+
+            protectedFrom<LuaException>(vm, VMExceptions.IO_ERROR) {
+                val open = fs.open(path, "rb")
+                if(open[0] == null){
+                    vm.runtimeError(VMExceptions.IO_ERROR,open[1].toString())
+                    return@makeNative SLNil
+                } else {
+                    stream.fields["<stream>"] = SLField(Type.UNKNOWN, SLForeignObject(open[0] as ReadHandle))
+                }
+            }
+
+            return@makeNative SLNil
+        }
+
+        natives.makeNative(
+            stdlib("io::FileInputStream#close"),
+            NIL
+        )
+        {
+                vm, args, typeArgs, receiver ->
+            val ccHandle = SLClassInstance.getFieldValue<ReadHandle>(receiver, "<stream>")
+            protectedFrom<LuaException>(vm, VMExceptions.IO_ERROR) {
+                ccHandle.close()
+                (receiver!!.value as SLClassInstance).fields["closed"]!!.value = SLBool.TRUE
+            }
+            return@makeNative SLNil
+        }
+
+        natives.makeNative(
+            stdlib("io::FileInputStream#read0"),
+            Type.nullable(BYTE))
+        {
+                vm, args, typeArgs, receiver ->
+            val ccHandle = SLClassInstance.getFieldValue<ReadHandle>(receiver, "<stream>")
+            protectedFrom<LuaException>(vm, VMExceptions.IO_ERROR) {
+                val byte = ccHandle.read(Optional.empty()) ?: return@makeNative SLNil
+                return@makeNative SLByte(byte[0] as Byte)
+            }
+            return@makeNative SLNil
+        }
+
+        natives.makeNative(
+            stdlib("io::FileOutputStream#open"),
+            NIL, arrayOf(Type.ofObject(stdlib("io::File"))))
+        {
+                vm, args, typeArgs, receiver ->
+            val fs = findApi<FSAPI>(vm)!!
+            val stream = receiver!!.value as SLClassInstance
+            val path = SLClassInstance.getFieldValue<String>(args[0], "path")
+
+            protectedFrom<LuaException>(vm, VMExceptions.IO_ERROR) {
+                val open = fs.open(path, "wb")
+                if(open[0] == null){
+                    vm.runtimeError(VMExceptions.IO_ERROR,open[1].toString())
+                    return@makeNative SLNil
+                } else {
+                    stream.fields["<stream>"] = SLField(Type.UNKNOWN, SLForeignObject(open[0] as WriteHandle))
+                }
+            }
+
+            return@makeNative SLNil
+        }
+
+        natives.makeNative(
+            stdlib("io::FileOutputStream#close"),
+            NIL
+        )
+        {
+                vm, args, typeArgs, receiver ->
+            val ccHandle = SLClassInstance.getFieldValue<WriteHandle>(receiver, "<stream>")
+            protectedFrom<LuaException>(vm, VMExceptions.IO_ERROR) {
+                ccHandle.close()
+                (receiver!!.value as SLClassInstance).fields["closed"]!!.value = SLBool.TRUE
+            }
+            return@makeNative SLNil
+        }
+
+        natives.makeNative(
+            stdlib("io::FileOutputStream#write"),
+            NIL, arrayOf(BYTE))
+        {
+                vm, args, typeArgs, receiver ->
+            val ccHandle = SLClassInstance.getFieldValue<WriteHandle>(receiver, "<stream>")
+            protectedFrom<LuaException>(vm, VMExceptions.IO_ERROR) {
+                ccHandle.write(ObjectArguments((args[0] as SLNumber).value.toByte()))
+                return@makeNative SLNil
+            }
+            return@makeNative SLNil
+        }
     }
 
     fun registerOS(consumer: NativesContainer){
