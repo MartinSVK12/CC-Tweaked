@@ -198,7 +198,7 @@ class SunliteMachine : ILuaMachine {
     }
 
     override fun close() {
-        sunlite?.vm?.state = VM.ThreadState.TERMINATED
+        sunlite?.vm?.terminate()
     }
 
     companion object {

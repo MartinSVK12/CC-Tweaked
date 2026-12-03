@@ -384,7 +384,7 @@ object SunliteNatives : Natives {
             override fun call(vm: VM, args: Array<AnySLValue>, typeArgs: Array<SLType>, receiver: AnySLValue?): AnySLValue {
                 val os = findApi<OSAPI>(vm) ?: return SLNil
                 os.doShutdown()
-                vm.state = VM.ThreadState.TERMINATED
+                vm.terminate()
                 return SLNil
             }
         })
@@ -392,7 +392,7 @@ object SunliteNatives : Natives {
             override fun call(vm: VM, args: Array<AnySLValue>, typeArgs: Array<SLType>, receiver: AnySLValue?): AnySLValue {
                 val os = findApi<OSAPI>(vm) ?: return SLNil
                 os.doReboot()
-                vm.state = VM.ThreadState.TERMINATED
+                vm.terminate()
                 return SLNil
             }
         })
