@@ -1,7 +1,10 @@
 import OS from rom::os;
 import Term from rom::term;
 import Shell from rom::shell;
-import (InputStream, OutputStream, File, FileInputStream, FileOutputStream) from std::io;
+import Keys from rom::key;
+import (InputStream, OutputStream, File, FileInputStream, FileOutputStream, Reader, FileReader) from std::io;
+import (List, ArrayList, ListIterator) from std::list;
+import IntRange from std::range;
 
 func sleep(time: Double) {
     val t: Int = OS.startTimer(time);
@@ -120,9 +123,9 @@ func read(replaceChar: String): String {
             }
             Term.setCursorPos(sx + pos - scrollPos, sy);
         } else if(name == "key") {
-            if(param == 257){ // enter
+            if(param == Keys.ENTER){ // enter
                 break;
-            } else if(param == 259){ // backspace
+            } else if(param == Keys.BACKSPACE){ // backspace
                 if(pos > 0){
                     line = line.sub(0,line.len()-1);
                     pos--;
@@ -165,7 +168,7 @@ func printError(s: Any?){
 }
 
 try {
-    Shell().run();
+    Shell().start();
 } catch(e) {
     printError(e.getStacktrace());
 }

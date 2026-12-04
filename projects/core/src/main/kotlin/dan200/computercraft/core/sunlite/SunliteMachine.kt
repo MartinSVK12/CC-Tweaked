@@ -46,8 +46,8 @@ class SunliteMachine : ILuaMachine {
         sunlite.reset()
         sunlite.compileOnly = true
         sunlite.compileDeps = true
-        //sunlite.logToStdout = true
-        //sunlite.debug = true
+        sunlite.logToStdout = true
+        sunlite.debug = true
         //Sunlite.showDisassembly = true
         //Sunlite.showOtherDisassembly = true
         sunlite.path.add("/rom")
@@ -63,7 +63,7 @@ class SunliteMachine : ILuaMachine {
         sunlite.startDebugger = true
         sunlite.breakpointStrategy = 1
         //sunlite.bytecodeDebug = true
-        //sunlite.stacktrace = true
+        sunlite.stacktrace = true
         sunlite.path.add("/out/rom")
         sunlite.path.add("/out/sunlite")
         sunlite.runFile("/out/bios.slc")
